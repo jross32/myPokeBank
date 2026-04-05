@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  username     String       @unique
+  passwordHash String
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  collection   Collection[]
+  listings     Listing[]
+  inventory    Inventory[]
+}
+
+model PokemonSet {
+  id           String        @id
+  name         String
+  series       String
+  printedTotal Int
+  total        Int
+  releaseDate  String
+  symbolUrl    String?
+  logoUrl      String?
+  lastSyncedAt DateTime?
+  cards        PokemonCard[]
+  inventory    Inventory[]
+}
+
+model PokemonCard {
+  id              String         @id
+  setId           String
+  set             PokemonSet     @relation(fields: [setId], references: [id])
+  name            String
+  number          String
+  rarity          String?
+  types           String[]
+  imageUrlSmall   String?
+  imageUrlLarge   String?
+  marketPriceLow  Float?
+  marketPriceMid  Float?
+  marketPriceHigh Float?
+  marketPrice     Float?
+  lastPriceUpdate DateTime?
+  collection      Collection[]
+  listings        Listing[]
+  priceHistory    PriceHistory[]
+
+  @@index([setId])
+  @@index([name])
+}
+
+model Collection {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cardId        String
+  card          PokemonCard @relation(fields: [cardId], references: [id])
+  quantity      Int         @default(1)
+  condition     String      @default("NM")
+  purchasePrice Float?
+  notes         String?
+  acquiredAt    DateTime    @default(now())
+
+  @@unique([userId, cardId])
+  @@index([userId])
+}
+
+model Listing {
+  id          String       @id @default(cuid())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cardId      String?
+  card        PokemonCard? @relation(fields: [cardId], references: [id])
+  inventoryId String?
+  title       String
+  description String?
+  askingPrice Float
+  condition   String
+  status      String       @default("ACTIVE")
+  images      String[]
+  views       Int          @default(0)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  soldAt      DateTime?
+  soldPrice   Float?
+
+  @@index([userId])
+  @@index([status])
+  @@index([cardId])
+}
+
+model Inventory {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type          String
+  name          String
+  setId         String?
+  set           PokemonSet? @relation(fields: [setId], references: [id])
+  quantity      Int         @default(1)
+  purchasePrice Float?
+  askingPrice   Float?
+  status        String      @default("IN_STOCK")
+  images        String[]
+  notes         String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([userId])
+}
+
+model PriceHistory {
+  id          String      @id @default(cuid())
+  cardId      String
+  card        PokemonCard @relation(fields: [cardId], references: [id])
+  date        DateTime    @default(now())
+  priceLow    Float?
+  priceMid    Float?
+  priceHigh   Float?
+  priceMarket Float?
+
+  @@index([cardId, date])
+}
